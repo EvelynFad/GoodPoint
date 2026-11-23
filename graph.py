@@ -1,6 +1,16 @@
 from sympy import symbols, sympify, Eq, solve, Rational, lambdify
 import numpy as np
 
+
+"""
+    Converts a SymPy Rational to a clean int or rounded decimal float.
+"""
+def _to_decimal(rat_val: Rational, decimals: int = 2):
+    if rat_val.q == 1:
+        return int(rat_val)
+    return round(float(rat_val), decimals)
+
+
 """
     find_graph_dots() finds all dots for drawing expression correctly on plotly's coordinate system
 
@@ -61,23 +71,30 @@ def find_good_dots(expression: str, dot_range: tuple, step=0.25):
 
     steps_count = int(round((dot_range[1] - dot_range[0]) / step))
     for i in range(steps_count + 1):
+        # Current x
         n = float(dot_range[0] + i * step)
         if n > dot_range[1]:
             break
 
+        # Finding y
         val = y_expr.subs(x, Rational(str(n)))
         if not val.is_real or not val.is_finite:
             continue
 
         val_rational = Rational(val)
-        n_rational = Rational(n)
-        denom = val_rational.q
+        n_rational = Rational(str(n))
+        val_denom = val_rational.q
+        n_denom = n_rational.q
 
-        if denom == 1:
-            level_1.append((str(n_rational), int(val_rational)))
-        elif denom == 2:
-            level_2.append((str(n_rational), str(val_rational)))
-        elif denom in (3, 4):
-            level_3.append((str(n_rational), str(val_rational)))
+        x_dec = _to_decimal(n_rational)
+        y_dec = _to_decimal(val_rational)
+
+        if y_dec >= dot_range[0] and y_dec <= dot_range[1]:
+            if val_denom == 1 and n_denom == 1:
+                level_1.append((x_dec, int(val_rational)))
+            elif val_denom == 2:
+                level_2.append((x_dec, y_dec))
+            elif val_denom in (3, 4):
+                level_3.append((x_dec, y_dec))
 
     return level_1, level_2, level_3

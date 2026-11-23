@@ -6,8 +6,17 @@ import pandas as pd
 # Files from project
 from graph import find_graph_dots, find_good_dots
 
+
+# Pairs x and y to pd.DataFrame
+def _pairs_to_df(pairs: list) -> pd.DataFrame:
+    return pd.DataFrame({
+        "x": [pair[0] for pair in pairs],
+        "y": [pair[1] for pair in pairs],
+    })
+
+
 st.set_page_config(page_title="Main page", layout="wide")
-st.title("Интерактивный график точек")
+st.title("Good point finder")
 
 inputs_col, graph_col = st.columns([1, 1.5])
 
@@ -27,48 +36,22 @@ with inputs_col:
     )
 
     if expression != "" and expression is not None and "=" in expression:
-        lvl_1, lvl_2, lvl_3 = find_good_dots(expression, coordinate_range)
+        try:
+            lvl_1, lvl_2, lvl_3 = find_good_dots(expression, coordinate_range)
 
-        # Lvl 1
-        good_values_x_1 = []
-        good_values_y_1 = []
-        for pair in lvl_1:
-            good_values_x_1.append(pair[0])
-            good_values_y_1.append(pair[1])
-        table_good_coords_1 = pd.DataFrame({
-            "x": good_values_x_1,
-            "y": good_values_y_1
-        })
+            table_good_coords_1 = _pairs_to_df(lvl_1)
+            table_good_coords_2 = _pairs_to_df(lvl_2)
+            table_good_coords_3 = _pairs_to_df(lvl_3)
 
-        # Lvl 2
-        good_values_x_2 = []
-        good_values_y_2 = []
-        for pair in lvl_2:
-            good_values_x_2.append(pair[0])
-            good_values_y_2.append(pair[1])
-        table_good_coords_2 = pd.DataFrame({
-            "x": good_values_x_2,
-            "y": good_values_y_2
-        })
-
-        # Lvl 3
-        good_values_x_3 = []
-        good_values_y_3 = []
-        for pair in lvl_3:
-            good_values_x_3.append(pair[0])
-            good_values_y_3.append(pair[1])
-        table_good_coords_3 = pd.DataFrame({
-            "x": good_values_x_3,
-            "y": good_values_y_3
-        })
-
-        dots_1_col, dots_2_col, dots_3_col = st.columns(3)
-        with dots_1_col:
-            st.table(table_good_coords_1, hide_index=True)
-        with dots_2_col:
-            st.table(table_good_coords_2, hide_index=True)
-        with dots_3_col:
-            st.table(table_good_coords_3, hide_index=True)
+            dots_1_col, dots_2_col, dots_3_col = st.columns(3)
+            with dots_1_col:
+                st.table(table_good_coords_1, hide_index=True)
+            with dots_2_col:
+                st.table(table_good_coords_2, hide_index=True)
+            with dots_3_col:
+                st.table(table_good_coords_3, hide_index=True)
+        except Exception as err:
+            st.error(f"{err}")
 
 # Right column for coordinate system
 with graph_col:
@@ -77,8 +60,7 @@ with graph_col:
     fig.update_layout(
         autosize=True,
         height=800,
-        #margin=dict(l=40, r=20, t=20, b=40),
-        showlegend=False,
+        showlegend=True,
         dragmode="pan",
     )
 
@@ -128,13 +110,41 @@ with graph_col:
                 go.Scatter(
                     x=values_x,
                     y=values_y,
-                    mode="lines+markers",
-                    name="Выбранные точки",
+                    mode="lines",
+                    name="Graph",
                     marker=dict(color="orange", size=2),
                 )
             )
         except Exception as err:
-            st.error(f"Не удалось построить график: {err}")
+            st.error(f"{err}")
+
+        try:
+            # Settings for dots
+            good_levels = [
+                ("Lvl 1 (integers)", lvl_1, "#00e676", 8),
+                ("Lvl 2 (1/2)", lvl_2, "#29b6f6", 7),
+                ("Lvl 3 (1/3, 1/4)", lvl_3, "#ffeb3b", 6),
+            ]
+
+            # Drawing these dots
+            for label, points, color, marker_size in good_levels:
+                # If there are any points in lists
+                if points:
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[p[0] for p in points],
+                            y=[p[1] for p in points],
+                            mode="markers",
+                            name=label,
+                            marker=dict(
+                                color=color,
+                                size=marker_size,
+                                line=dict(width=1, color="black"),
+                            ),
+                        )
+                    )
+        except Exception as err:
+            st.error(f"{err}")
 
     # Chart settings
     st.plotly_chart(
