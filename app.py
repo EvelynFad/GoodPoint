@@ -20,6 +20,10 @@ st.title("Good point finder")
 
 inputs_col, graph_col = st.columns([1, 1.5])
 
+# Default empty containers for dots and branches
+lvl_1, lvl_2, lvl_3 = [], [], []
+branches = []
+
 # Left column for user input (graph settings)
 with inputs_col:
     coordinate_range = st.slider(
@@ -35,9 +39,10 @@ with inputs_col:
         max_chars=100
     )
 
-    if expression != "" and expression is not None and "=" in expression:
+    if expression and expression.strip():
         try:
             lvl_1, lvl_2, lvl_3 = find_good_dots(expression, coordinate_range)
+            branches = find_graph_dots(expression, coordinate_range, amount=100000)
 
             table_good_coords_1 = _pairs_to_df(lvl_1)
             table_good_coords_2 = _pairs_to_df(lvl_2)
@@ -78,7 +83,7 @@ with graph_col:
         minor=dict(
             dtick=1,
             showgrid=True,
-            gridcolor='#1a1a1a'
+            gridcolor="#1a1a1a"
         )
     )
 
@@ -98,57 +103,51 @@ with graph_col:
         minor=dict(
             dtick=1,
             showgrid=True,
-            gridcolor='#1a1a1a'
+            gridcolor="#1a1a1a"
         )
     )
 
-    # Creating a graph
-    if expression != "" and expression is not None and "=" in expression:
-        try:
-            values_x, values_y = find_graph_dots(expression, coordinate_range)
+    # Drawing graph branches
+    for idx, (values_x, values_y) in enumerate(branches):
+        fig.add_trace(
+            go.Scatter(
+                x=values_x,
+                y=values_y,
+                mode="lines",
+                name="Graph" if len(branches) == 1 else f"Graph (branch {idx + 1})",
+                line=dict(color="orange", width=2),
+                showlegend=(idx == 0),
+            )
+        )
+
+    # Settings for drawing dots
+    good_levels = [
+        ("Lvl 1 (integers)", lvl_1, "#00e676", 8),
+        ("Lvl 2 (1/2)", lvl_2, "#29b6f6", 7),
+        ("Lvl 3 (1/3, 1/4)", lvl_3, "#ffeb3b", 6),
+    ]
+
+    # Drawing these dots
+    for label, points, color, marker_size in good_levels:
+        # If there are any points in lists
+        if points:
             fig.add_trace(
                 go.Scatter(
-                    x=values_x,
-                    y=values_y,
-                    mode="lines",
-                    name="Graph",
-                    marker=dict(color="orange", size=2),
+                    x=[p[0] for p in points],
+                    y=[p[1] for p in points],
+                    mode="markers",
+                    name=label,
+                    marker=dict(
+                        color=color,
+                        size=marker_size,
+                        line=dict(width=1, color="black"),
+                    ),
                 )
             )
-        except Exception as err:
-            st.error(f"{err}")
-
-        try:
-            # Settings for dots
-            good_levels = [
-                ("Lvl 1 (integers)", lvl_1, "#00e676", 8),
-                ("Lvl 2 (1/2)", lvl_2, "#29b6f6", 7),
-                ("Lvl 3 (1/3, 1/4)", lvl_3, "#ffeb3b", 6),
-            ]
-
-            # Drawing these dots
-            for label, points, color, marker_size in good_levels:
-                # If there are any points in lists
-                if points:
-                    fig.add_trace(
-                        go.Scatter(
-                            x=[p[0] for p in points],
-                            y=[p[1] for p in points],
-                            mode="markers",
-                            name=label,
-                            marker=dict(
-                                color=color,
-                                size=marker_size,
-                                line=dict(width=1, color="black"),
-                            ),
-                        )
-                    )
-        except Exception as err:
-            st.error(f"{err}")
 
     # Chart settings
     st.plotly_chart(
         fig,
-        width="stretch",
+        use_container_width=True,
         config={"scrollZoom": True},
     )
