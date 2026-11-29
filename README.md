@@ -23,8 +23,8 @@ Built with: *Python 3.14, Streamlit 1.67.0, SymPy 1.14.0, NumPy 2.5.5, Pandas 3.
 
 1. Clone the repository:
 ```
-git clone https://github.com/<your-username>/<repo-name>.git
-cd <repo-name>
+git clone https://github.com/EvelynFad/GoodPoint.git
+cd GoodPoint
 ```
 2. Install dependencies:
 
